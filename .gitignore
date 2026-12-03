@@ -1,0 +1,32 @@
+# Python virtual environment
+.venv/
+venv/
+
+# Python temporary files
+__pycache__/
+*.pyc
+*.pyo
+
+# Raspberry Pi temporary files
+.lgd-nfy*
+
+# Speech recognition model
+vosk-model*/
+vosk-model*.zip
+
+# Compressed backups
+*.tar.gz
+
+# Runtime inventory
+inventory*.json
+*.tmp
+
+# Credentials
+.env
+.env.*
+*.pem
+*.key
+
+# Windows temporary files
+Thumbs.db
+desktop.ini

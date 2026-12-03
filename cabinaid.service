@@ -1,0 +1,16 @@
+[Unit]
+Description=CabinAID Robotics Control System
+After=sound.target
+
+[Service]
+Type=simple
+User=robotics
+WorkingDirectory=/home/robotics/cabinaid
+ExecStart=/home/robotics/cabinaid/.venv/bin/python -u /home/robotics/cabinaid/cabinaid_shared.py
+Restart=always
+RestartSec=5
+KillSignal=SIGINT
+TimeoutStopSec=10
+
+[Install]
+WantedBy=multi-user.target
