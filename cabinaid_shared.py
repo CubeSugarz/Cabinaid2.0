@@ -50,7 +50,8 @@ ITEMS = [
     "flash drive", "coin", "banana", "battery",
     "charger", "cable", "wrench", "scissors",
     "tape", "eraser", "ruler", "marker",
-    "stapler", "orange", "key", "wallet"
+    "stapler", "orange", "key", "wallet",
+    "chapstick", "card", "keychain"
 ]
 
 
@@ -131,12 +132,25 @@ for item in ITEMS:
                     phrase = f"{prefix}{verb} {article}{item}"
                     commands[phrase] = (action, item)
 
+ITEM_ALIASES = {
+    "chapstick": ["chap stick", "lip balm"],
+    "keychain": ["key chain"]
+}
+
+for phrase, command in list(commands.items()):
+    action, item = command
+
+    for alias in ITEM_ALIASES.get(item, []):
+        alternative = phrase.removesuffix(item) + alias
+        commands[alternative] = (action, item)
+
 standby_grammar = START_COMMANDS + ["[unk]"]
 
 active_grammar = list(commands) + [
     "confirm",
     "cancel",
     "show inventory",
+    "clear inventory",
     "quit",
     "[unk]"
 ] + START_COMMANDS + OFF_COMMANDS
@@ -302,6 +316,22 @@ def main():
                 # CANCEL OPERATION
                 # --------------------------
 
+                if text == "clear inventory":
+                    if pending is not None:
+                        print("Confirm or cancel first.")
+                        continue
+
+                    if all(item is None for item in inventory.values()):
+                        print("Inventory is already empty.")
+                        continue
+
+                    pending = ("clear", None, None)
+
+                    print("WARNING: Clear all inventory?")
+                    print("Say 'confirm' to clear all compartments.")
+                    print("Say 'cancel' to keep existing inventory.")
+                    continue
+
                 if text == "cancel":
                     if pending is None:
                         print("No pending operation.")
@@ -309,7 +339,8 @@ def main():
 
                     print("Operation cancelled.")
 
-                    move_home(servo)
+                    if pending[0] != "clear":
+                        move_home(servo)
 
                     pending = None
                     continue
@@ -324,6 +355,33 @@ def main():
                         continue
 
                     action, item, slot = pending
+
+                    if action == "clear":
+                        updated = {s: None for s in SLOTS}
+
+                        try:
+                            backup = INVENTORY_PATH.with_name(
+                                "inventory_shared.before_clear.json"
+                            )
+
+                            backup.write_text(
+                                json.dumps(inventory, indent=4)
+                            )
+
+                            save_inventory(updated)
+
+                        except OSError as error:
+                            print(f"Inventory reset failed: {error}")
+                            print("Operation remains pending.")
+                            continue
+
+                        inventory = updated
+                        pending = None
+
+                        print("All inventory cleared.")
+                        print("Previous inventory backed up.")
+                        show_inventory(inventory)
+                        continue
 
                     updated = inventory.copy()
 
